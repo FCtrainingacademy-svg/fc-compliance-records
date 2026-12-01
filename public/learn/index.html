@@ -286,10 +286,11 @@ async function home(){
   chrome(true,false); htitle.textContent = "Learner Portal"; X = null; G = null; clearInterval(gtick); homeBtn.textContent = "← Back";
   const best = {}; ME.attempts.forEach(a => { if (best[a.mock]==null || a.pct > best[a.mock]) best[a.mock] = a.pct; });
   const mins = ME.mocks[0] ? ME.mocks[0].minutes : 45;
-  const mockRows = ME.mocks.map(m => `<div class="mrow"><span class="ic">${esc(m.id)}</span><div class="nm"><b>Mock exam ${esc(m.id)}</b>
-    <span>${best[m.id]!=null?`Your best: <b class="mono" style="display:inline;font-size:14px">${best[m.id]}%</b>`:"Not tried yet"}</span></div>
+  const fullMocks = ME.mocks.filter(m => !m.name), idMocks = ME.mocks.filter(m => m.name);
+  const mockRows = list => list.map(m => `<div class="mrow"><span class="ic">${m.name?"🔎":esc(m.id)}</span><div class="nm"><b>${m.name?esc(m.name):"Mock exam "+esc(m.id)}</b>
+    <span>${m.name?`${m.count} questions · `:""}${best[m.id]!=null?`Your best: <b class="mono" style="display:inline;font-size:14px">${best[m.id]}%</b>`:"Not tried yet"}</span></div>
     ${ME.open && ME.open.mock===m.id?`<button class="btn" data-resume="${ME.open.id}">Continue</button>`:`<button class="btn" data-start="${esc(m.id)}">Start</button>`}</div>`).join("");
-  const hist = ME.attempts.length ? `<div class="hist"><table><thead><tr><th>Date</th><th>Mock</th><th>Score</th><th></th></tr></thead><tbody>${ME.attempts.map(a => `<tr><td style="white-space:nowrap">${new Date(a.finished_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</td><td>${esc(a.mock)}</td><td class="mono">${a.score}/${a.total} · ${a.pct}%</td><td><button class="linkbtn" data-view="${a.id}">Review</button></td></tr>`).join("")}</tbody></table></div>`
+  const hist = ME.attempts.length ? `<div class="hist"><table><thead><tr><th>Date</th><th>Mock</th><th>Score</th><th></th></tr></thead><tbody>${ME.attempts.map(a => `<tr><td style="white-space:nowrap">${new Date(a.finished_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</td><td>${esc(mockName(a.mock))}</td><td class="mono">${a.score}/${a.total} · ${a.pct}%</td><td><button class="linkbtn" data-view="${a.id}">Review</button></td></tr>`).join("")}</tbody></table></div>`
     : `<p class="lead" style="margin-top:12px">Your mock exam results will appear here after your first mock.</p>`;
   const games = GAMES.filter(g => g.mode !== "practice").map(g => `<div class="mrow"><span class="ic">${g.icon}</span><div class="nm"><b>${esc(g.name)}</b><span>${esc(g.meta)}</span></div><button class="btn" data-game="${g.mode}">Play</button></div>`).join("");
   const topics = (ME.topics||[]).length ? `<details class="fold"><summary>Practise a topic <span>· answer and why after every question</span></summary><div class="in"><div class="tlist">
@@ -298,13 +299,22 @@ async function home(){
   const tabBtn = (id, label) => `<button class="tab" role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}" aria-selected="false">${label}</button>`;
   app.innerHTML = `${ME.learner.preview?`<div class="confirm" style="margin-top:18px"><p><b>Preview mode.</b> You're seeing the portal as a learner sees it, signed in with your staff login. Mock attempts you take here are not saved to any learner.</p></div>`:""}<section class="intro"><span class="pill" style="justify-self:start">${esc(ME.learner.cohort || "FC Training Academy")}</span>
     <h1>Hello ${esc(ME.learner.name.split(" ")[0])}</h1>
-    <p>Revise for your gas safety (CCN1 / ACS) assessment. Your tutor can see your scores, so they can help with the topics you find hardest.</p>
+    <p>Everything for your MLP portfolio and your ACS (CCN1) assessment. Your tutor can see your scores, so they can help with the topics you find hardest.</p>
     <p class="acct">Signed in as ${esc(ME.learner.email || "")} · <button class="linkbtn" id="chpw">Change password</button></p></section>
-    <nav class="tabs" role="tablist" aria-label="Learner portal">${tabBtn("week","This week")}${tabBtn("practice","Practice")}${tabBtn("resources","Resources")}${tabBtn("results","Results")}</nav>
-    <section class="panel" role="tabpanel" id="panel-week" aria-labelledby="tab-week" hidden><div id="newsbox"></div><div id="sowbox"></div></section>
-    <section class="panel" role="tabpanel" id="panel-practice" aria-labelledby="tab-practice" hidden>
-      <h2 class="ph">Mock exams</h2><p class="lead">${ME.mocks[0]?ME.mocks[0].count:60} questions · ${mins} minutes · covers every topic, like the real assessment.</p>
-      <div class="rows">${mockRows}</div>
+    <nav class="tabs" role="tablist" aria-label="Learner portal">${tabBtn("mlp","MLP")}${tabBtn("acs","ACS")}${tabBtn("results","Results")}</nav>
+    <section class="panel" role="tabpanel" id="panel-mlp" aria-labelledby="tab-mlp" hidden>
+      <p class="lead" style="margin-top:16px">Managed Learning Programme: your weekly Scheme of Work, portfolio guides and tools for onsite work.</p>
+      <div id="newsbox"></div><div id="sowbox"></div>
+      <h2 class="ph">Portfolio and onsite work</h2>
+      <div class="rows"><div class="mrow"><span class="ic">📋</span><div class="nm"><b>Service &amp; CP12 Checklist</b><span>Boiler service and landlord gas safety check, step by step.</span></div><a class="btn" href="/learn/tools/service-cp12-checklist/" style="text-decoration:none">Open</a></div></div>
+      <div id="res-mlp"><p class="lead" style="margin-top:16px">Loading…</p></div>
+    </section>
+    <section class="panel" role="tabpanel" id="panel-acs" aria-labelledby="tab-acs" hidden>
+      <p class="lead" style="margin-top:16px">ACS: revise for your CCN1 gas safety assessment and appliance practicals.</p>
+      <h2 class="ph">Mock exams</h2><p class="lead">${fullMocks[0]?fullMocks[0].count:60} questions · ${mins} minutes · covers every topic, like the real assessment.</p>
+      <div class="rows">${mockRows(fullMocks)}</div>
+      ${idMocks.length?`<h2 class="ph">Identify it</h2><p class="lead">Flues, ventilation, appliances and controls: spot the type, the fault and the rule. Answers and page references from the LCL Gas Safety Training Manual.</p>
+      <div class="rows">${mockRows(idMocks)}</div>`:""}
       <details class="fold"><summary>How mock exams work</summary><div class="in"><ul>
         <li>Pick one answer per question. Answers save as you go, so you can close the page and come back before the time runs out.</li>
         <li>You have ${mins} minutes. When the time is up, the exam is marked with the answers you saved.</li>
@@ -316,26 +326,26 @@ async function home(){
       <h2 class="ph">Games</h2><p class="lead">Quick rounds built on the mock questions.</p>
       <div class="rows">${games}</div>
       <div id="board"></div>
-    </section>
-    <section class="panel" role="tabpanel" id="panel-resources" aria-labelledby="tab-resources" hidden>
-      <div id="res"><p class="lead" style="margin-top:16px">Loading…</p></div>
-      <h3 style="font-size:15px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Tools</h3>
-      <div class="rows" style="margin-top:0"><div class="mrow"><span class="ic">📋</span><div class="nm"><b>Service &amp; CP12 Checklist</b><span>Boiler service and landlord gas safety check, step by step.</span></div><a class="btn" href="/learn/tools/service-cp12-checklist/" style="text-decoration:none">Open</a></div><div class="mrow"><span class="ic">🔧</span><div class="nm"><b>ACS Practicals</b><span>Practical assessment tasks, step by step, with a record for your tutor.</span></div><a class="btn" href="/learn/tools/acs-practicals/" style="text-decoration:none">Open</a></div></div>
+      <div id="res-acs"></div>
     </section>
     <section class="panel" role="tabpanel" id="panel-results" aria-labelledby="tab-results" hidden>
       <h2 class="ph">Mock exam results</h2>${hist}
     </section>${footer}`;
-  const h = location.hash.slice(1); if (TABS.includes(h)) TAB = h;
+  const h = location.hash.slice(1); if (TABS.includes(OLD_TABS[h] || h)) TAB = OLD_TABS[h] || h;
   showTab(TAB);
   const btnLabel = x => { if (!x.file) return "Open website ↗"; const e = (x.file.name.split(".").pop()||"").toLowerCase(); return e==="html"||e==="htm" ? "Read online →" : e==="pdf" ? "Open PDF →" : "Open file"; };
   loadBoard();
   loadNews();
   renderSow(null);
-  try { const R = await api("GET","/api/learn/resources"); renderSow(R.items); const box = document.getElementById("res"); if (!box) return;
+  try { const R = await api("GET","/api/learn/resources"); renderSow(R.items); const box = document.getElementById("res-mlp"), abox = document.getElementById("res-acs"); if (!box) return;
     if (!R.items.length){ box.innerHTML = `<p class="lead" style="margin-top:16px">Your tutor hasn't added any resources yet.</p>`; return; }
-    const groups = {}; R.items.forEach(x => (groups[x.group || "General"] = groups[x.group || "General"] || []).push(x));
-    box.innerHTML = Object.keys(groups).map(g => `<h3 style="font-size:15px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">${esc(g)}</h3><div class="mocks" style="margin-top:0">${groups[g].map(x => `<a class="mock res" href="${esc(x.url)}"${x.file?"":` target="_blank" rel="noopener"`} style="text-decoration:none;color:inherit"><h2 style="font-size:18px">${esc(x.title)}</h2>${x.note?`<div class="meta">${esc(x.note)}</div>`:""}<span class="rbtn">${esc(btnLabel(x))}</span></a>`).join("")}</div>`).join("");
-  } catch(x){ const box = document.getElementById("res"); if (box) box.innerHTML = `<p class="lead" style="margin-top:16px">Resources couldn't load. Refresh to try again.</p>`; }
+    // Resource groups go under ACS when their group (or title) names the ACS / CCN1 assessments; everything else is MLP.
+    const isAcs = x => /\b(ACS|CCN1|CPA1|CENWAT|CKR1|HTR1|mock)\b/i.test((x.group || "") + " " + (x.group ? "" : x.title));
+    const draw = items => { const groups = {}; items.forEach(x => (groups[x.group || "General"] = groups[x.group || "General"] || []).push(x)); return Object.keys(groups).map(g => `<h3 style="font-size:15px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">${esc(g)}</h3><div class="mocks" style="margin-top:0">${groups[g].map(x => `<a class="mock res" href="${esc(x.url)}"${x.file?"":` target="_blank" rel="noopener"`} style="text-decoration:none;color:inherit"><h2 style="font-size:18px">${esc(x.title)}</h2>${x.note?`<div class="meta">${esc(x.note)}</div>`:""}<span class="rbtn">${esc(btnLabel(x))}</span></a>`).join("")}</div>`).join(""); };
+    const mlp = R.items.filter(x => !isAcs(x)), acs = R.items.filter(isAcs);
+    box.innerHTML = mlp.length ? `<h2 class="ph">Resources</h2>${draw(mlp)}` : "";
+    if (abox) abox.innerHTML = acs.length ? `<h2 class="ph">ACS resources</h2>${draw(acs)}` : "";
+  } catch(x){ const box = document.getElementById("res-mlp"); if (box) box.innerHTML = `<p class="lead" style="margin-top:16px">Resources couldn't load. Refresh to try again.</p>`; }
 }
 async function loadNews(){
   const box = document.getElementById("newsbox"); if (!box) return;
@@ -345,9 +355,12 @@ async function loadNews(){
       <span class="nm">${x.tag?`<span class="pill">${esc(x.tag)}</span>`:""}${esc(fd(x.date))}</span><b>${esc(x.title)}</b>${x.summary?`<span class="ns">${esc(x.summary)}</span>`:""}<span class="nr">Read more →</span></a>`).join("")}</div>`;
   } catch(e){}
 }
-const TABS = ["week","practice","resources","results"]; let TAB = "week";
+const TABS = ["mlp","acs","results"]; let TAB = "mlp";
+// Old addresses (#week, #practice, #resources) from before the MLP / ACS split still land on the right tab.
+const OLD_TABS = { week: "mlp", resources: "mlp", practice: "acs" };
 function showTab(id){
-  if (!TABS.includes(id)) id = "week"; TAB = id;
+  id = OLD_TABS[id] || id;
+  if (!TABS.includes(id)) id = "mlp"; TAB = id;
   TABS.forEach(t => { const b = document.getElementById("tab-"+t), p = document.getElementById("panel-"+t); if (b) b.setAttribute("aria-selected", String(t===id)); if (p) p.hidden = t!==id; });
   try { history.replaceState(history.state, "", location.pathname + location.search + "#" + id); } catch(e){}
 }
@@ -356,7 +369,7 @@ function showTab(id){
 function loadExam(a){
   subView();
   X = { id: a.id, mock: a.mock, due: new Date(a.due).getTime(), qs: a.questions, ans: a.answers.slice(), flag: Array(a.questions.length).fill(false), i: 0, confirm: false };
-  chrome(true,true); htitle.textContent = "Mock exam " + a.mock; clearInterval(tick); tick = setInterval(updTimer, 1000); updTimer(); renderQ(); window.scrollTo(0,0);
+  chrome(true,true); htitle.textContent = mockName(a.mock); clearInterval(tick); tick = setInterval(updTimer, 1000); updTimer(); renderQ(); window.scrollTo(0,0);
 }
 function updTimer(){
   if (!X) return; const left = Math.max(0, X.due - 60000 - Date.now()); const m = Math.floor(left/60000), s = Math.floor(left%60000/1000);
@@ -388,19 +401,20 @@ async function finish(force){
   try { const r = await api("POST",`/api/learn/attempt/${X.id}/finish`,{ answers: X.ans }); showReview(r.review, force==="time"); }
   catch(x){ X.finishing = false; app.insertAdjacentHTML("afterbegin",`<p class="err" style="margin-top:16px">${esc(x.message)}</p>`); }
 }
-const SEC_ORDER = ['1','2','3','8','6','5','4','12','11','7','9'];
+const SEC_ORDER = ['1','2','3','8','6','5','4','12','11','7','9','idf','idv','ida','idc'];
+const mockName = id => { const m = ME && ME.mocks && ME.mocks.find(x => x.id === id); return m && m.name ? m.name : "Mock exam " + id; };
 const secRank = s => { const i = SEC_ORDER.indexOf(String(s)); return i < 0 ? 99 : i; };
 function showReview(rv, timedOut, filter){
   subView();
-  chrome(true,false); homeBtn.hidden = false; htitle.textContent = "Mock exam " + rv.mock; X = { review: rv, filter: filter || "wrong", timedOut };
+  chrome(true,false); homeBtn.hidden = false; htitle.textContent = mockName(rv.mock); X = { review: rv, filter: filter || "wrong", timedOut };
   const n = rv.total, secs = Object.keys(rv.sections).filter(k => rv.by_section && rv.by_section[k]).sort((a,b) => secRank(a) - secRank(b)).map(k => { const b = rv.by_section[k], p = Math.round(b.r/b.t*100);
     return `<div class="sec"><span class="n">${esc(rv.sections[k])}</span><span class="v">${b.r}/${b.t}</span><span class="meter"><i style="width:${Math.max(p,3)}%;background:${p===100?"var(--ok)":p>=60?"var(--flame)":"var(--bad)"}"></i></span></div>`; }).join("");
   const list = rv.items.map((q,i) => ({q,i,ok:q.given===q.correct})).filter(x => X.filter==="all" || !x.ok);
-  app.innerHTML = `<div class="score"><span class="pill">Mock exam ${esc(rv.mock)} result${timedOut?" · time ran out":""}</span>
+  app.innerHTML = `<div class="score"><span class="pill">${esc(mockName(rv.mock))} result${timedOut?" · time ran out":""}</span>
     <div class="big mono">${rv.pct}%</div><p>${rv.score} of ${n} correct. ${rv.pct===100?"Every answer right. Try another mock.":"Go through every wrong answer below and read the standard listed before trying again."}</p></div>
     <div class="secs"><h3 style="font-size:16px">Score by topic</h3>${secs}</div>
     <div class="filters"><button class="chip" aria-pressed="${X.filter==="wrong"}" data-f="wrong">Wrong answers (${n-rv.score})</button><button class="chip" aria-pressed="${X.filter==="all"}" data-f="all">All questions</button>
-      <span style="flex:1"></span><button class="btn" data-start="${esc(rv.mock)}">Retake mock ${esc(rv.mock)}</button><button class="btn primary" id="tohome">Back to portal</button></div>
+      <span style="flex:1"></span><button class="btn" data-start="${esc(rv.mock)}">Retake</button><button class="btn primary" id="tohome">Back to portal</button></div>
     <div class="review">${list.map(({q,i,ok}) => `<div class="rv${ok?"":" x"}"><p class="q"><span class="mono" style="color:var(--muted)">${i+1}.</span> ${esc(q.q)}</p>
       <p class="a">${ok?`<b class="ok">Correct:</b> ${esc(q.opts[q.correct])}`:`<b class="bad">Your answer:</b> ${q.given==null?"not answered":esc(q.opts[q.given])}<br><b class="ok">Correct answer:</b> ${esc(q.opts[q.correct])}`}</p>
       <p class="e">${esc(q.e)}</p><p class="r">Read: ${esc(q.r)}</p></div>`).join("") || `<div class="rv"><p class="q">No wrong answers.</p></div>`}</div>${footer}`;
@@ -464,7 +478,7 @@ function renderSow(items){
      <dt>Revision notes</dt><dd>${notes ? `<a href="${esc(notes.url)}#${W.n}" target="_blank" rel="noopener" style="color:var(--flue);font-weight:600">${esc(NOTE_TOPICS[W.n])} →</a>` : esc(NOTE_TOPICS[W.n])}</dd></dl>
     <div class="acts">${acts}</div>
     <p style="margin:0;font-size:13px;color:var(--muted)">${W.s.length ? "" : "This week has no single topic, so practice uses everything covered so far. "}Practice here doesn't go on the leaderboards.</p></div>
-    <p class="lead" style="margin-top:14px">Ready for a full test? Go to <button class="linkbtn" data-tab="practice">Practice</button> for the mock exams.</p>`;
+    <p class="lead" style="margin-top:14px">Ready for a full test? Go to <button class="linkbtn" data-tab="acs">ACS</button> for the mock exams.</p>`;
   document.getElementById("sowsel").onchange = e => { try { localStorage.setItem("fc-sow-week", e.target.value); } catch(x){} renderSow(); };
 }
 /* ---------- games ---------- */

@@ -15,8 +15,23 @@ function loadBank() {
   d.setAuthTag(raw.subarray(12, 28));
   return JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8'));
 }
+// Extra question sets added later (e.g. the "Identify" mock: flues, ventilation, appliances, controls) have their own
+// encrypted file and key (EXAM_KEY_2), so they can be added without the main bank's key. Their sections and mocks are merged in.
+function loadExtra() {
+  const plain = path.join(__dirname, 'private', 'mock-exams-extra.json');
+  if (!process.env.EXAM_KEY_2 && fs.existsSync(plain)) return JSON.parse(fs.readFileSync(plain, 'utf8'));
+  const file = path.join(__dirname, 'private', 'mock-exams-extra.enc');
+  if (!process.env.EXAM_KEY_2 || !fs.existsSync(file)) return null;
+  const raw = Buffer.from(fs.readFileSync(file, 'utf8'), 'base64');
+  const d = crypto.createDecipheriv('aes-256-gcm', Buffer.from(String(process.env.EXAM_KEY_2), 'hex'), raw.subarray(0, 12));
+  d.setAuthTag(raw.subarray(12, 28));
+  return JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8'));
+}
 let BANK;
 try { BANK = loadBank(); } catch (e) { console.error('Mock exam bank could not be loaded (check EXAM_KEY):', e.message); BANK = { sections: {}, mocks: {} }; }
+BANK.names = BANK.names || {};
+try { const x = loadExtra(); if (x) { Object.assign(BANK.sections, x.sections || {}); Object.assign(BANK.mocks, x.mocks || {}); Object.assign(BANK.names, x.names || {}); } }
+catch (e) { console.error('Extra mock exam questions could not be loaded (check EXAM_KEY_2):', e.message); }
 const MINUTES = 45;
 // Learners who have never set their own password sign in with this default password.
 const DEFAULT_PW = '1234';
@@ -208,7 +223,7 @@ module.exports = function learnerPortal(app, d) {
     const a = await pool.query(`SELECT id, mock, score, total, pct, finished_at FROM exam_attempts WHERE learner_id=$1 AND finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 30`, [req.learner.id]);
     const open = await pool.query(`SELECT id, mock, due_at FROM exam_attempts WHERE learner_id=$1 AND finished_at IS NULL AND due_at > now() ORDER BY started_at DESC LIMIT 1`, [req.learner.id]);
     res.json({ learner: { name: req.learner.name, cohort: req.learner.cohort, email: req.learner.email, preview: !!req.learner.preview },
-      mocks: Object.keys(BANK.mocks).map(k => ({ id: k, count: BANK.mocks[k].length, minutes: MINUTES })), topics: SEC_ORDER.filter(k => BANK.sections[k]).map(k => ({ s: k, name: BANK.sections[k], n: Object.values(BANK.mocks).reduce((t, m) => t + m.filter(q => String(q.s) === k).length, 0) })), attempts: a.rows, open: open.rows[0] || null });
+      mocks: Object.keys(BANK.mocks).map(k => ({ id: k, name: BANK.names[k] || null, count: BANK.mocks[k].length, minutes: MINUTES })), topics: SEC_ORDER.filter(k => BANK.sections[k]).map(k => ({ s: k, name: BANK.sections[k], n: Object.values(BANK.mocks).reduce((t, m) => t + m.filter(q => String(q.s) === k).length, 0) })), attempts: a.rows, open: open.rows[0] || null });
   });
   app.get('/api/learn/resources', lauth, async (req, res) => {
     const r = await pool.query(`SELECT data FROM docs WHERE col='config' AND id='learner-resources'`);
@@ -252,7 +267,7 @@ module.exports = function learnerPortal(app, d) {
     res.send(withBackBar(fs.readFileSync(path.join(__dirname, 'private', TOOLS[req.params.t]), 'utf8')));
   });
   // Mock papers are laid out topic by topic in Scheme of Work order (ATS Ilford V1.2); questions are shuffled within each topic.
-  const SEC_ORDER = ['1', '2', '3', '8', '6', '5', '4', '12', '11', '7', '9'];
+  const SEC_ORDER = ['1', '2', '3', '8', '6', '5', '4', '12', '11', '7', '9', 'idf', 'idv', 'ida', 'idc'];
   const secRank = s => { const i = SEC_ORDER.indexOf(String(s)); return i < 0 ? 99 : i; };
   const paperFor = a => a.paper.map(p => { const q = BANK.mocks[a.mock][p.q]; return { s: q.s, sec: BANK.sections[q.s], q: q.q, opts: p.o.map(i => q.o[i]) }; });
   app.post('/api/learn/start/:mock', lauth, async (req, res) => {
