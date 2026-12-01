@@ -15,7 +15,7 @@ Multi-user web app for LCL centre LC 447: staff, centre checks, QMS documents, l
 - `EXAM_KEY` – 64 hex characters; decrypts the main question bank `private/mock-exams.enc` (the repo is public, so questions are stored encrypted).
 - `EXAM_KEY_2` – 64 hex characters; decrypts `private/mock-exams-extra.enc`, extra question sets merged into the bank. It currently holds the **Identify** mock (37 questions: chimneys and flues, ventilation, appliances, controls and safety devices), checked against the LCL Gas Safety Training Manual (Domestic) Issue 5.3. Its four topics also appear under "Practise a topic". Without `EXAM_KEY_2` the portal works as before, without these questions.
 
-The learner portal has three tabs: **MLP** (news, this week's Scheme of Work, portfolio tools and resources), **ACS** (mock exams, Identify, topic practice, ACS practicals, games and ACS resources) and **Results**. Learner resources whose group names ACS, CCN1, CPA1, CENWAT, CKR1, HTR1 or mock show under ACS; all others show under MLP.
+The learner portal has three tabs: **MLP** (news, this week's Scheme of Work, portfolio tools and resources), **ACS** (mock exams, Identify, topic practice, ACS practicals, games and ACS resources) and **Results**. Learner resources whose group names ACS, CCN1, CPA1, CENWAT, CKR1, HTR1, mock or exam (e.g. "Exam revision") show under ACS; all others show under MLP.
 
 ### Learner portal password reset email
 - `SMTP_USER` – mailbox that sends reset emails, e.g. `info@fctrainingacademy.com`

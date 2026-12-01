@@ -340,7 +340,7 @@ async function home(){
   try { const R = await api("GET","/api/learn/resources"); renderSow(R.items); const box = document.getElementById("res-mlp"), abox = document.getElementById("res-acs"); if (!box) return;
     if (!R.items.length){ box.innerHTML = `<p class="lead" style="margin-top:16px">Your tutor hasn't added any resources yet.</p>`; return; }
     // Resource groups go under ACS when their group (or title) names the ACS / CCN1 assessments; everything else is MLP.
-    const isAcs = x => /\b(ACS|CCN1|CPA1|CENWAT|CKR1|HTR1|mock)\b/i.test((x.group || "") + " " + (x.group ? "" : x.title));
+    const isAcs = x => /\b(ACS|CCN1|CPA1|CENWAT|CKR1|HTR1|mocks?|exams?)\b/i.test((x.group || "") + " " + (x.group ? "" : x.title));
     const draw = items => { const groups = {}; items.forEach(x => (groups[x.group || "General"] = groups[x.group || "General"] || []).push(x)); return Object.keys(groups).map(g => `<h3 style="font-size:15px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">${esc(g)}</h3><div class="mocks" style="margin-top:0">${groups[g].map(x => `<a class="mock res" href="${esc(x.url)}"${x.file?"":` target="_blank" rel="noopener"`} style="text-decoration:none;color:inherit"><h2 style="font-size:18px">${esc(x.title)}</h2>${x.note?`<div class="meta">${esc(x.note)}</div>`:""}<span class="rbtn">${esc(btnLabel(x))}</span></a>`).join("")}</div>`).join(""); };
     const mlp = R.items.filter(x => !isAcs(x)), acs = R.items.filter(isAcs);
     box.innerHTML = mlp.length ? `<h2 class="ph">Resources</h2>${draw(mlp)}` : "";
